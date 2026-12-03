@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Какая погода! — китайский тренажёр</title>
+<style>
+:root{--ink:#243746;--muted:#657786;--blue:#287a9b;--pale:#eaf5f8;--gold:#f3c969;--paper:#fff;--line:#dce8ed;--green:#24734d;--red:#b44848}
+*{box-sizing:border-box}body{margin:0;background:#f2f7f8;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(130deg,#d9eff4,#edf6ed);padding:36px 20px 30px;text-align:center;border-bottom:1px solid var(--line)}
+header .emoji{font-size:38px}h1{font-size:clamp(25px,5vw,38px);margin:8px 0;color:#205d78}header p{margin:4px auto;max-width:680px;color:#49616d}
+main{max-width:900px;margin:26px auto;padding:0 16px 50px}.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0;box-shadow:0 5px 18px #25495a0b}
+h2{font-size:21px;margin:0 0 14px;color:#205d78}.phrase-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.phrase{background:#f7fbfc;border:1px solid var(--line);border-radius:13px;padding:14px}.han{font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;font-size:27px;font-weight:700;color:#205d78}.py{color:#8a6b27;font-size:14px}.translation{font-weight:600;margin-top:3px}
+.task{border:1px solid var(--line);border-radius:13px;padding:16px;margin:13px 0;background:#fcfefe}.task p{margin:0 0 10px}.situation{font-weight:650}.hint{font-size:14px;color:var(--muted);margin:4px 0 10px}
+.options{display:flex;flex-wrap:wrap;gap:8px}.options button,.action{border:1px solid #b9d1da;background:#fff;border-radius:10px;padding:9px 13px;color:var(--ink);font:inherit;cursor:pointer}.options button:hover,.action:hover{background:var(--pale);border-color:var(--blue)}button.correct{background:#e5f5eb;border-color:#76b98f;color:var(--green)}button.wrong{background:#fff0ef;border-color:#d99b97;color:var(--red)}
+.feedback{font-size:14px;font-weight:650;margin-top:9px;min-height:21px}.good{color:var(--green)}.bad{color:var(--red)}
+select,input{font:inherit;border:1px solid #b9d1da;border-radius:9px;padding:9px;background:#fff;color:var(--ink);max-width:100%}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.row select{min-width:190px}
+.action{background:#205d78;color:#fff;border-color:#205d78;margin-top:10px}.action:hover{background:#17475c;color:#fff}
+.score{font-weight:700;color:#205d78;margin:10px 0}.note{background:#fff8e6;border-left:4px solid var(--gold);padding:12px 14px;border-radius:8px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:10px}
+@media(max-width:560px){.card{padding:16px}header{padding:28px 16px}}
+</style>
+</head>
+<body>
+<header><div class="emoji">🌧️ 🌬️ 🥶</div><h1>什么鬼天气！</h1><p>Тренажёр по теме «Погода»: выбери подходящую фразу для каждой ситуации и попробуй сам(а) отреагировать по-китайски.</p></header>
+<main>
+<section class="card">
+<h2>1. Запомни фразы</h2>
+<div class="phrase-grid">
+<div class="phrase"><div class="han">冻死了！</div><div class="py">dòng sǐ le</div><div class="translation">Я ужасно замёрз(ла)! / Умираю от холода!</div></div>
+<div class="phrase"><div class="han">雨真大！</div><div class="py">yǔ zhēn dà</div><div class="translation">Какой сильный дождь! / Льёт как из ведра!</div></div>
+<div class="phrase"><div class="han">别忘了带伞！</div><div class="py">bié wàng le dài sǎn</div><div class="translation">Не забудь взять зонт!</div></div>
+<div class="phrase"><div class="han">刮风了！</div><div class="py">guā fēng le</div><div class="translation">Поднялся ветер! / Ветрено!</div></div>
+<div class="phrase"><div class="han">什么鬼天气！</div><div class="py">shénme guǐ tiānqì</div><div class="translation">Что за ужасная погода! / Ну и погодка!</div></div>
+</div>
+<p class="note"><b>Обрати внимание:</b> 死了 в разговорной речи усиливает эмоцию: 冻死了 — «ужасно холодно, замерзаю». Слово 鬼 в 什么鬼天气 добавляет раздражение и недовольство: фраза разговорная и эмоциональная.</p>
+</section>
+<section class="card">
+<h2>2. Какая фраза подойдёт?</h2>
+<p>Прочитай ситуацию и выбери реплику, которую естественно сказать в этот момент.</p>
+<div id="choiceTasks"></div><div class="score" id="choiceScore">Правильных ответов: 0 из 5</div>
+</section>
+<section class="card">
+<h2>3. Вставь подходящую фразу</h2>
+<p>Вспомни китайское выражение по описанию ситуации.</p>
+<div id="fillTasks"></div><button class="action" onclick="checkFill()">Проверить ответы</button><div class="feedback" id="fillResult" aria-live="polite"></div>
+</section>
+<section class="card">
+<h2>4. Что бы ты сказал(а)?</h2>
+<p>Представь себя в этих ситуациях. Составь короткую реплику на китайском, используя фразы из урока.</p>
+<div class="task"><p class="situation">Ситуация A. ❄️ Ты вышел(вышла) на улицу без тёплой куртки. Очень холодно.</p><p class="hint">Начни так: 冻……</p><input id="open1" placeholder="Напиши по-китайски" style="width:100%"></div>
+<div class="task"><p class="situation">Ситуация B. 🌧️ Ты смотришь в окно: дождь очень сильный.</p><p class="hint">Начни так: 雨……</p><input id="open2" placeholder="Напиши по-китайски" style="width:100%"></div>
+<div class="task"><p class="situation">Ситуация C. ☂️ Твой друг собирается выходить, а на улице дождь. Напомни ему взять зонт.</p><p class="hint">Начни так: 别……</p><input id="open3" placeholder="Напиши по-китайски" style="width:100%"></div>
+<div class="task"><p class="situation">Ситуация D. 🌬️ Ты услышал(а), как за окном завывает ветер.</p><p class="hint">Начни так: 刮……</p><input id="open4" placeholder="Напиши по-китайски" style="width:100%"></div>
+<div class="task"><p class="situation">Ситуация E. 🌩️ Весь день то дождь, то ветер, то холод. Ты раздражён(а) погодой.</p><p class="hint">Начни так: 什么……</p><input id="open5" placeholder="Напиши по-китайски" style="width:100%"></div>
+<button class="action" onclick="showOpenAnswers()">Показать возможные ответы</button><div id="openAnswers" class="feedback"></div>
+</section>
+<section class="card">
+<h2>5. Мини-диалог: прогноз на завтра</h2>
+<p>Заполни пропуски подходящими выражениями из списка.</p>
+<p class="note">A: 明天要下雨，你出门的时候，<b>__________</b>！<br>B: 好的，谢谢！今天外面风很大。<b>__________</b>！<br>A: 是啊，而且天气真冷，<b>__________</b>！</p>
+<div class="row"><label for="d1">1.</label><select id="d1"><option value="">Выбери фразу</option><option>别忘了带伞</option><option>刮风了</option><option>冻死了</option><option>雨真大</option><option>什么鬼天气</option></select>
+<label for="d2">2.</label><select id="d2"><option value="">Выбери фразу</option><option>别忘了带伞</option><option>刮风了</option><option>冻死了</option><option>雨真大</option><option>什么鬼天气</option></select>
+<label for="d3">3.</label><select id="d3"><option value="">Выбери фразу</option><option>别忘了带伞</option><option>刮风了</option><option>冻死了</option><option>雨真大</option><option>什么鬼天气</option></select></div>
+<button class="action" onclick="checkDialogue()">Проверить диалог</button><div id="dialogueResult" class="feedback"></div>
+</section>
+<footer>Китайский язык · Тема «Погода»</footer>
+</main>
+<script>
+const phrases=["冻死了！","雨真大！","别忘了带伞！","刮风了！","什么鬼天气！"];
+const choices=[
+{q:"Ты вышел на улицу в лёгкой одежде, а на улице мороз. Ты дрожишь от холода.",a:0,why:"冻死了！ — «Я ужасно замёрз(ла)!»"},
+{q:"Ты смотришь на улицу: с неба льёт очень сильный дождь.",a:1,why:"雨真大！ — «Какой сильный дождь!»"},
+{q:"По прогнозу обещают дождь. Друг уже обувается и собирается выходить. Что ему сказать?",a:2,why:"别忘了带伞！ — «Не забудь взять зонт!»"},
+{q:"На улице внезапно поднялся сильный ветер, деревья качаются.",a:3,why:"刮风了！ — «Поднялся ветер!»"},
+{q:"Ты весь день попадаешь под дождь, мёрзнешь и не можешь дождаться хорошей погоды.",a:4,why:"什么鬼天气！ — эмоциональное «Ну и ужасная погода!»"}
+];
+const c=document.getElementById("choiceTasks");let correct=0;
+choices.forEach((t,i)=>{const d=document.createElement("div");d.className="task";d.innerHTML='<p class="situation">'+(i+1)+'. '+t.q+'</p><div class="options">'+phrases.map((p,j)=>'<button type="button" data-i="'+i+'" data-a="'+j+'">'+p+'</button>').join("")+'</div><div class="feedback" id="cf'+i+'"></div>';c.appendChild(d)});
+c.addEventListener("click",e=>{if(!e.target.matches("button[data-i]"))return;const i=+e.target.dataset.i,a=+e.target.dataset.a,t=choices[i],box=document.getElementById("cf"+i);c.querySelectorAll('button[data-i="'+i+'"]').forEach(b=>{b.disabled=true;if(+b.dataset.a===t.a)b.classList.add("correct")});if(a===t.a){correct++;box.textContent="Верно! "+t.why;box.className="feedback good"}else{e.target.classList.add("wrong");box.textContent="Не совсем. "+t.why;box.className="feedback bad"}document.getElementById("choiceScore").textContent="Правильных ответов: "+correct+" из 5"});
+const fills=[{q:"Ты замёрз(ла) так сильно, что хочется пожаловаться: «Я просто замерзаю!»",a:"冻死了"},{q:"Смотришь на ливень и восклицаешь: «Какой сильный дождь!»",a:"雨真大"},{q:"Напомни другу: «Не забудь взять зонт!»",a:"别忘了带伞"},{q:"Сообщи, что на улице поднялся ветер.",a:"刮风了"},{q:"Раздражённо скажи: «Ну и ужасная погода!»",a:"什么鬼天气"}];
+const f=document.getElementById("fillTasks");fills.forEach((t,i)=>{const d=document.createElement("div");d.className="task";d.innerHTML='<p class="situation">'+(i+1)+'. '+t.q+'</p><input id="f'+i+'" placeholder="Введи фразу иероглифами" style="width:100%"><div id="ff'+i+'" class="feedback"></div>';f.appendChild(d)});
+function checkFill(){let n=0;fills.forEach((t,i)=>{const v=document.getElementById("f"+i).value.replace(/[！!。\s]/g,""),ok=v===t.a;const el=document.getElementById("ff"+i);el.textContent=ok?"Верно!":"Правильный ответ: "+t.a;el.className="feedback "+(ok?"good":"bad");if(ok)n++});document.getElementById("fillResult").textContent="Результат: "+n+" из 5"}
+function showOpenAnswers(){document.getElementById("openAnswers").innerHTML="Возможные ответы:<br> A. 冻死了！<br> B. 雨真大！<br> C. 别忘了带伞！<br> D. 刮风了！<br> E. 什么鬼天气！"}
+function checkDialogue(){const ans=["别忘了带伞","刮风了","冻死了"],n=ans.filter((a,i)=>document.getElementById("d"+(i+1)).value===a).length;document.getElementById("dialogueResult").textContent="Правильных ответов: "+n+" из 3. Ответы: "+ans.join(" · ");document.getElementById("dialogueResult").className="feedback "+(n===3?"good":"bad")}
+</script>
+</body></html>
