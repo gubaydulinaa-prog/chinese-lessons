@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Города 城市 — тренажёр</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#222;--mute:#777;--ac:#c0392b;--ac2:#2c6e9b;--ok:#2e8b57;--bad:#c0392b;--line:#ddd6c8}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 18px;background:var(--ac);color:#fff}
+header h1{margin:0;font-size:20px}
+header small{opacity:.85}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;background:#ebe6da;position:sticky;top:0;z-index:5}
+nav button{border:0;padding:9px 14px;border-radius:8px;background:#fff;cursor:pointer;font-size:15px}
+nav button.on{background:var(--ac2);color:#fff}
+section{display:none;padding:16px;max-width:1100px;margin:auto}
+section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{margin:6px 0 10px;font-size:18px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+.zh{font-size:22px}
+.py{color:var(--mute)}
+button.b{border:1px solid var(--line);background:#fff;padding:8px 13px;border-radius:8px;cursor:pointer;font-size:15px}
+button.b:hover{background:#f0ece2}
+button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+button.no{background:var(--bad);color:#fff;border-color:var(--bad)}
+.hide-zh .hz{visibility:hidden}
+.hide-zh .hz:hover{visibility:visible}
+/* flashcard */
+#fc{height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid var(--ac2);border-radius:14px;background:#fff;cursor:pointer;text-align:center;user-select:none;padding:10px}
+#fc .big{font-size:38px}
+#fc .sub{color:var(--mute);margin-top:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+/* map */
+#mapwrap{background:#dfeaf1;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+svg text{font-family:inherit}
+.dot{cursor:pointer}
+.dot circle{fill:var(--ac);stroke:#fff;stroke-width:2}
+.dot:hover circle,.dot.sel circle{fill:var(--ac2);r:11}
+.dot text{font-size:13px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none}
+.dot.ok circle{fill:var(--ok)}
+.dot.bad circle{fill:#000}
+.hint-map .dot text{display:none}
+#info{min-height:92px}
+/* wordsearch */
+#ws{display:grid;gap:2px;justify-content:start;margin:10px 0;user-select:none}
+#ws div{width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--line);border-radius:5px;cursor:pointer;font-size:19px}
+#ws.ru div{width:30px;height:30px;font-size:16px}
+#ws div.start{background:#ffe08a}
+#ws div.found{background:#9ad9b0}
+.words span{display:inline-block;margin:3px 6px 3px 0;padding:4px 9px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.words span.done{background:#9ad9b0;text-decoration:line-through}
+/* ex */
+.q{padding:10px 0;border-bottom:1px solid var(--line)}
+.q input[type=text]{font-size:20px;padding:6px 9px;width:min(100%,420px);border:1px solid var(--line);border-radius:7px}
+.res{margin-left:8px;font-weight:600}
+.res.ok{color:var(--ok)}.res.bad{color:var(--bad)}
+.opt{margin:4px 6px 4px 0}
+.ans{display:none;color:var(--ac2);margin-top:5px}
+.ans.show{display:block}
+.pill{background:#eee;border-radius:10px;padding:2px 8px;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>Города · 城市 — тренажёр</h1><small>Лексика: 哪里 · 哪国 · 哪 · 在 · 是 · 去</small></header>
+<nav id="nav">
+<button data-t="t1" class="on">1. Слова</button>
+<button data-t="t2">2. Карта</button>
+<button data-t="t3">3. Поиск городов</button>
+<button data-t="t4">4. Перевод</button>
+<button data-t="t5">5. Тест 哪里 / 哪国 / 哪</button>
+</nav>
+
+<!-- 1 -->
+<section id="t1" class="on">
+<div class="card">
+<h2>Список слов</h2>
+<div class="row">
+<button class="b" id="togZh">Скрыть китайский (наведи, чтобы увидеть)</button>
+<button class="b" id="togRu">Скрыть русский</button>
+</div>
+<table id="vocab"></table>
+</div>
+<div class="card">
+<h2>Карточки</h2>
+<div class="row">
+<label><input type="radio" name="dir" value="ru" checked> Русский → 中文</label>
+<label><input type="radio" name="dir" value="zh"> 中文 → русский</label>
+<button class="b" id="fcReset">Начать заново</button>
+</div>
+<div id="fc"></div>
+<div class="row">
+<button class="b" id="fcSay">🔊 Произнести</button>
+<button class="b ok" id="fcKnow">Знаю</button>
+<button class="b no" id="fcDont">Не знаю</button>
+<span id="fcStat" class="pill"></span>
+</div>
+</div>
+</section>
+
+<!-- 2 -->
+<section id="t2">
+<div class="card">
+<h2>Общая карта (схематично)</h2>
+<div class="row">
+<button class="b" data-v="all">Вся карта</button>
+<button class="b" data-v="eu">Европейская Россия</button>
+<button class="b" data-v="cn">Восток Китая</button>
+<button class="b" id="quizMapBtn">🎯 Найди на карте</button>
+<label><input type="checkbox" id="hideLab"> Скрыть названия</label>
+</div>
+<div id="mapwrap"><svg id="map" viewBox="0 0 1000 440" width="100%"></svg></div>
+<div class="card" id="info" style="margin-top:12px">Нажми на город — увидишь название по-китайски, пиньинь и страну.</div>
+</div>
+</section>
+
+<!-- 3 -->
+<section id="t3">
+<div class="card">
+<h2>Поиск городов</h2>
+<div class="row">
+<label><input type="radio" name="wsl" value="zh" checked> По-китайски (汉字)</label>
+<label><input type="radio" name="wsl" value="ru"> По-русски</label>
+<label><input type="checkbox" id="wsHard"> Сложнее (и в обратную сторону)</label>
+<button class="b" id="wsNew">Новая сетка</button>
+<button class="b" id="wsShow">Показать ответы</button>
+</div>
+<p class="py">Нажми на первую букву/иероглиф слова, затем на последнюю.</p>
+<div id="ws"></div>
+<div class="words" id="wsWords"></div>
+</div>
+</section>
+
+<!-- 4 -->
+<section id="t4">
+<div class="card">
+<h2>Переведи на китайский</h2>
+<p class="py">Напиши иероглифами (пунктуация не важна). Подсказка: 哪里 — где / куда, 哪国 — какая страна, 哪 — какой.</p>
+<div id="ru2zh"></div>
+</div>
+<div class="card">
+<h2>Переведи на русский</h2>
+<p class="py">Переведи в уме или на бумаге, потом нажми «Ответ».</p>
+<div id="zh2ru"></div>
+</div>
+</section>
+
+<!-- 5 -->
+<section id="t5">
+<div class="card">
+<h2>Тест: 哪里 / 哪国 / 哪个</h2>
+<div id="quiz"></div>
+<div class="row"><button class="b" id="qNew">Новый тест</button><span id="qScore" class="pill"></span></div>
+</div>
+</section>
+
+<script>
+const C=[
+{id:'vl',ru:'Владивосток',zh:'海参崴',py:'Hǎishēnwǎi',c:'ru',lat:43.12,lon:131.89,dx:-12,dy:-14,a:'end'},
+{id:'ek',ru:'Екатеринбург',zh:'叶卡捷琳堡',py:'Yèkǎjiélínbǎo',c:'ru',lat:56.84,lon:60.60,dx:12,dy:-8,a:'start'},
+{id:'vr',ru:'Воронеж',zh:'沃罗涅日',py:'Wòluóniè rì',c:'ru',lat:51.67,lon:39.18,dx:12,dy:5,a:'start'},
+{id:'sp',ru:'Санкт-Петербург',zh:'圣彼得堡',py:'Shèngbǐdébǎo',c:'ru',lat:59.93,lon:30.34,dx:12,dy:-8,a:'start'},
+{id:'mo',ru:'Москва',zh:'莫斯科',py:'Mòsīkē',c:'ru',lat:55.76,lon:37.62,dx:12,dy:-6,a:'start'},
+{id:'hk',ru:'Гонконг',zh:'香港',py:'Xiānggǎng',c:'cn',lat:22.32,lon:114.17,dx:0,dy:24,a:'middle'},
+{id:'bj',ru:'Пекин',zh:'北京',py:'Běijīng',c:'cn',lat:39.90,lon:116.41,dx:-12,dy:-8,a:'end'},
+{id:'nj',ru:'Нанкин',zh:'南京',py:'Nánjīng',c:'cn',lat:32.06,lon:118.80,dx:-12,dy:5,a:'end'},
+{id:'sh',ru:'Шанхай',zh:'上海',py:'Shànghǎi',c:'cn',lat:31.23,lon:121.47,dx:12,dy:16,a:'start'}
+];
+const COUNTRY={ru:{ru:'Россия',zh:'俄罗斯',py:'Éluósī'},cn:{ru:'Китай',zh:'中国',py:'Zhōngguó'}};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+
+/* tabs */
+$$('#nav button').forEach(b=>b.onclick=()=>{
+ $$('#nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ $$('section').forEach(s=>s.classList.remove('on'));$('#'+b.dataset.t).classList.add('on');
+});
+
+/* 1 vocab */
+(function(){
+ let h='<tr><th>Русский</th><th>中文</th><th>Пиньинь</th><th>Страна</th><th></th></tr>';
+ C.forEach(c=>{h+=`<tr><td class="ru">${c.ru}</td><td class="zh hz">${c.zh}</td><td class="py hz">${c.py}</td><td>${COUNTRY[c.c].ru} · ${COUNTRY[c.c].zh}</td><td><button class="b" onclick="say('${c.zh}')">🔊</button></td></tr>`});
+ $('#vocab').innerHTML=h;
+ let z=false,r=false;
+ $('#togZh').onclick=()=>{z=!z;$('#vocab').classList.toggle('hide-zh',z)};
+ $('#togRu').onclick=()=>{r=!r;$$('#vocab .ru').forEach(e=>e.style.visibility=r?'hidden':'visible')};
+ $$('#vocab .ru').forEach(e=>{e.onmouseenter=()=>{if(r)e.style.visibility='visible'};e.onmouseleave=()=>{if(r)e.style.visibility='hidden'}});
+})();
+
+/* flashcards */
+let deck=[],cur=null,flipped=false,known=0,total=C.length;
+function fcDir(){return document.querySelector('input[name=dir]:checked').value}
+function fcStart(){deck=shuffle(C);known=0;fcNext()}
+function fcNext(){
+ flipped=false;cur=deck[0]||null;
+ $('#fcStat').textContent=`Выучено: ${known} / ${total}`;
+ if(!cur){$('#fc').innerHTML='<div class="big">🎉 Все слова выучены!</div>';return}
+ fcDraw();
+}
+function fcDraw(){
+ const d=fcDir();
+ if(d==='ru') $('#fc').innerHTML=flipped?`<div class="big">${cur.zh}</div><div class="sub">${cur.py}</div>`:`<div class="big">${cur.ru}</div><div class="sub">нажми, чтобы перевернуть</div>`;
+ else $('#fc').innerHTML=flipped?`<div class="big">${cur.ru}</div><div class="sub">${COUNTRY[cur.c].ru}</div>`:`<div class="big">${cur.zh}</div><div class="sub">${cur.py}</div>`;
+}
+$('#fc').onclick=()=>{if(!cur)return;flipped=!flipped;fcDraw()};
+$('#fcKnow').onclick=()=>{if(!cur)return;deck.shift();known++;fcNext()};
+$('#fcDont').onclick=()=>{if(!cur)return;deck.push(deck.shift());fcNext()};
+$('#fcSay').onclick=()=>{if(cur)say(cur.zh)};
+$('#fcReset').onclick=fcStart;
+$$('input[name=dir]').forEach(i=>i.onchange=fcStart);
+fcStart();
+
+/* 2 map */
+const LON0=25,LAT0=66,K=8.7;
+const px=c=>[(c.lon-LON0)*K,(LAT0-c.lat)*K];
+const VIEWS={all:'0 0 1000 440',eu:'0 20 240 160',cn:'650 160 260 260'};
+(function(){
+ const svg=$('#map');
+ let s='<rect width="1000" height="440" fill="#dfeaf1"/>';
+ for(let lo=30;lo<=140;lo+=10){const x=(lo-LON0)*K;s+=`<line x1="${x}" y1="0" x2="${x}" y2="440" stroke="#fff" stroke-width="1"/><text x="${x+3}" y="434" font-size="11" fill="#7a8d99">${lo}°E</text>`}
+ for(let la=20;la<=60;la+=10){const y=(LAT0-la)*K;s+=`<line x1="0" y1="${y}" x2="1000" y2="${y}" stroke="#fff" stroke-width="1"/><text x="4" y="${y-3}" font-size="11" fill="#7a8d99">${la}°N</text>`}
+ // country labels
+ s+=`<text x="470" y="70" font-size="42" fill="#b9857d" opacity=".55" text-anchor="middle">Россия · 俄罗斯</text>`;
+ s+=`<text x="640" y="330" font-size="38" fill="#7d9bb9" opacity=".6" text-anchor="middle">Китай · 中国</text>`;
+ // dots
+ C.forEach(c=>{const [x,y]=px(c);
+  s+=`<g class="dot" id="d_${c.id}" data-id="${c.id}"><circle cx="${x}" cy="${y}" r="8"/><text x="${x+c.dx}" y="${y+c.dy}" text-anchor="${c.a}">${c.zh} ${c.ru}</text></g>`});
+ svg.innerHTML=s;
+ $$('.dot').forEach(g=>g.onclick=()=>dotClick(g.dataset.id));
+ $$('[data-v]').forEach(b=>b.onclick=()=>svg.setAttribute('viewBox',VIEWS[b.dataset.v]));
+ $('#hideLab').onchange=e=>$('#mapwrap').classList.toggle('hint-map',e.target.checked);
+})();
+let quizOn=false,target=null,mscore=0,mtries=0;
+function dotClick(id){
+ const c=C.find(x=>x.id===id);
+ if(quizOn){
+  mtries++;
+  if(id===target.id){mscore++;$('#d_'+id).classList.add('ok');$('#info').innerHTML=`✅ Верно! <b class="zh">${c.zh}</b> — ${c.ru}. (${mscore}/${mtries})`;setTimeout(()=>{$('#d_'+id).classList.remove('ok');nextTarget()},900)}
+  else{$('#d_'+id).classList.add('bad');setTimeout(()=>$('#d_'+id).classList.remove('bad'),600);$('#info').innerHTML=`❌ Это ${c.ru}. Ищем: <b class="zh">${target.zh}在哪里？</b> (${mscore}/${mtries})`}
+  return;
+ }
+ $$('.dot').forEach(g=>g.classList.remove('sel'));$('#d_'+id).classList.add('sel');
+ const k=COUNTRY[c.c];
+ $('#info').innerHTML=`<div class="zh">${c.zh} <span class="py" style="font-size:16px">${c.py}</span> <button class="b" onclick="say('${c.zh}')">🔊</button></div>
+ <div>${c.ru}</div>
+ <div style="margin-top:6px"><span class="zh" style="font-size:18px">${c.zh}在哪国？</span> → <span class="zh" style="font-size:18px">${c.zh}在${k.zh}。</span> <span class="py">(${k.ru})</span></div>`;
+}
+function nextTarget(){
+ let t;do{t=C[Math.random()*C.length|0]}while(target&&t.id===target.id);target=t;
+ $('#info').innerHTML=`Найди на карте: <b class="zh" style="font-size:22px">${t.zh}在哪里？</b> <span class="py">(${t.ru})</span> · счёт ${mscore}/${mtries}`;
+}
+$('#quizMapBtn').onclick=()=>{
+ quizOn=!quizOn;$('#quizMapBtn').textContent=quizOn?'⏹ Закончить игру':'🎯 Найди на карте';
+ if(quizOn){mscore=mtries=0;target=null;nextTarget()}else $('#info').textContent='Нажми на город — увидишь название по-китайски, пиньинь и страну.';
+};
+
+/* 3 wordsearch */
+const FILL_ZH=[...'大小中国人我你他好上下东西南北山水海天城市在是去哪里俄罗斯桥京港海']; 
+const FILL_RU=[...'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯ'];
+let WS={words:[],grid:[],size:0,pl:{},start:null,lang:'zh',found:new Set()};
+function wordsFor(l){return C.map(c=>({id:c.id,label:c.ru+' · '+c.zh,w:l==='zh'?[...c.zh]:[...c.ru.replace('-','').toUpperCase()]}))}
+function buildWS(){
+ const lang=document.querySelector('input[name=wsl]:checked').value,hard=$('#wsHard').checked;
+ const size=lang==='zh'?10:16;
+ const dirs=[[0,1],[1,0],[1,1]];if(hard)dirs.push([0,-1],[-1,0],[-1,-1],[1,-1],[-1,1]);
+ const words=wordsFor(lang).sort((a,b)=>b.w.length-a.w.length);
+ for(let attempt=0;attempt<200;attempt++){
+  const g=Array.from({length:size},()=>Array(size).fill(null));const pl={};let okAll=true;
+  for(const o of words){
+   let placed=false;
+   for(let t=0;t<400&&!placed;t++){
+    const [dr,dc]=dirs[Math.random()*dirs.length|0];const L=o.w.length;
+    const r=Math.random()*size|0,c=Math.random()*size|0;
+    const er=r+dr*(L-1),ec=c+dc*(L-1);
+    if(er<0||er>=size||ec<0||ec>=size)continue;
+    let fit=true;for(let i=0;i<L;i++){const v=g[r+dr*i][c+dc*i];if(v!==null&&v!==o.w[i]){fit=false;break}}
+    if(!fit)continue;
+    pl[o.id]=[];for(let i=0;i<L;i++){g[r+dr*i][c+dc*i]=o.w[i];pl[o.id].push([r+dr*i,c+dc*i])}
+    placed=true;
+   }
+   if(!placed){okAll=false;break}
+  }
+  if(okAll){
+   const F=lang==='zh'?FILL_ZH:FILL_RU;
+   for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(g[r][c]===null)g[r][c]=F[Math.random()*F.length|0];
+   WS={words,grid:g,size,pl,start:null,lang,found:new Set()};drawWS();return;
+  }
+ }
+}
+function drawWS(){
+ const el=$('#ws');el.className=WS.lang==='ru'?'ru':'';el.style.gridTemplateColumns=`repeat(${WS.size},auto)`;
+ el.innerHTML='';
+ for(let r=0;r<WS.size;r++)for(let c=0;c<WS.size;c++){const d=document.createElement('div');d.textContent=WS.grid[r][c];d.dataset.r=r;d.dataset.c=c;d.onclick=()=>wsClick(r,c);el.appendChild(d)}
+ $('#wsWords').innerHTML=WS.words.slice().sort((a,b)=>C.findIndex(x=>x.id===a.id)-C.findIndex(x=>x.id===b.id)).map(o=>`<span id="w_${o.id}">${WS.lang==='zh'?C.find(x=>x.id===o.id).ru:C.find(x=>x.id===o.id).zh+' ('+C.find(x=>x.id===o.id).ru+')'}</span>`).join('');
+}
+const cell=(r,c)=>$(`#ws div[data-r="${r}"][data-c="${c}"]`);
+function wsClick(r,c){
+ if(!WS.start){WS.start=[r,c];cell(r,c).classList.add('start');return}
+ const [r0,c0]=WS.start;cell(r0,c0).classList.remove('start');WS.start=null;
+ const dr=r-r0,dc=c-c0;
+ if(!(dr===0||dc===0||Math.abs(dr)===Math.abs(dc)))return;
+ const n=Math.max(Math.abs(dr),Math.abs(dc));const sr=Math.sign(dr),sc=Math.sign(dc);
+ const cells=[];for(let i=0;i<=n;i++)cells.push([r0+sr*i,c0+sc*i]);
+ const str=cells.map(([a,b])=>WS.grid[a][b]).join('');
+ for(const o of WS.words){const w=o.w.join('');if(str===w||str===[...w].reverse().join('')){markWord(o.id);return}}
+}
+function markWord(id){
+ WS.found.add(id);WS.pl[id].forEach(([r,c])=>cell(r,c).classList.add('found'));$('#w_'+id).classList.add('done');
+ if(WS.found.size===WS.words.length)setTimeout(()=>alert('🎉 Все города найдены!  全部找到了！'),100);
+}
+$('#wsNew').onclick=buildWS;
+$('#wsShow').onclick=()=>WS.words.forEach(o=>markWord(o.id));
+$$('input[name=wsl]').forEach(i=>i.onchange=buildWS);
+$('#wsHard').onchange=buildWS;
+buildWS();
+
+/* 4 translation */
+const EX=[
+ ['Где Москва?',['莫斯科在哪里'],'莫斯科在哪里？'],
+ ['Москва в России.',['莫斯科在俄罗斯'],'莫斯科在俄罗斯。'],
+ ['Где Пекин?',['北京在哪里'],'北京在哪里？'],
+ ['Пекин в Китае.',['北京在中国'],'北京在中国。'],
+ ['Гонконг в какой стране?',['香港在哪国','香港是哪国的'],'香港在哪国？'],
+ ['Гонконг в Китае.',['香港在中国','香港是中国的'],'香港在中国。'],
+ ['Ты из какой страны?',['你是哪国人'],'你是哪国人？'],
+ ['Я из России.',['我是俄罗斯人'],'我是俄罗斯人。'],
+ ['Где ты? — Я в Екатеринбурге.',['你在哪里我在叶卡捷琳堡'],'你在哪里？我在叶卡捷琳堡。'],
+ ['Куда ты идёшь? — Я иду в Шанхай.',['你去哪里我去上海'],'你去哪里？我去上海。'],
+ ['Какой город в России?',['哪个城市在俄罗斯','哪个城市是俄罗斯的'],'哪个城市在俄罗斯？'],
+ ['Нанкин — это в какой стране?',['南京在哪国','南京是哪国的'],'南京在哪国？'],
+ ['Где Санкт-Петербург? — В России.',['圣彼得堡在哪里在俄罗斯','圣彼得堡在哪里圣彼得堡在俄罗斯'],'圣彼得堡在哪里？在俄罗斯。'],
+ ['Воронеж в России.',['沃罗涅日在俄罗斯'],'沃罗涅日在俄罗斯。'],
+ ['Владивосток в России.',['海参崴在俄罗斯'],'海参崴在俄罗斯。'],
+];
+const ZH2RU=[
+ ['上海在哪里？','Где Шанхай?'],['上海在中国。','Шанхай в Китае.'],['你是哪国人？','Ты из какой страны?'],
+ ['我是中国人。','Я китаец / китаянка.'],['南京在哪里？','Где Нанкин?'],['海参崴在俄罗斯。','Владивосток в России.'],
+ ['你去哪里？','Куда ты идёшь?'],['我去北京。','Я иду (еду) в Пекин.'],['哪个城市在中国？','Какой город в Китае?'],
+ ['叶卡捷琳堡在哪国？','В какой стране Екатеринбург?'],['香港是哪国的？','Гонконг — какой страны?'],['莫斯科在哪里？','Где Москва?']
+];
+const norm=s=>s.replace(/[。？！，、,.?!\s—\-:：]/g,'');
+$('#ru2zh').innerHTML=EX.map((e,i)=>`<div class="q"><div>${i+1}. ${e[0]}</div>
+ <input type="text" id="e${i}" placeholder="汉字…" onkeydown="if(event.key==='Enter')chk(${i})">
+ <button class="b" onclick="chk(${i})">Проверить</button><span class="res" id="r${i}"></span>
+ <div class="ans zh" id="a${i}" style="font-size:20px">${e[2]}</div></div>`).join('');
+window.chk=i=>{
+ const v=norm($('#e'+i).value);const r=$('#r'+i);
+ if(EX[i][1].some(a=>norm(a)===v)){r.textContent='✅ Верно';r.className='res ok'}
+ else{r.textContent='❌ Попробуй ещё или нажми ответ';r.className='res bad';$('#a'+i).classList.add('show')}
+};
+$('#zh2ru').innerHTML=ZH2RU.map((e,i)=>`<div class="q"><span class="zh">${i+1}. ${e[0]}</span>
+ <button class="b" onclick="this.nextElementSibling.classList.toggle('show')">Ответ</button><div class="ans">${e[1]}</div></div>`).join('');
+
+/* 5 quiz */
+let Q=[],qi=0,qs=0;
+function buildQuiz(){
+ const qs_=[];
+ shuffle(C).slice(0,5).forEach(c=>qs_.push({q:`${c.zh}在哪国？`,tr:`В какой стране ${c.ru}?`,opts:['俄罗斯','中国'],ans:COUNTRY[c.c].zh}));
+ shuffle(['ru','cn']).concat(shuffle(['ru','cn'])).slice(0,3).forEach(k=>{
+  const right=shuffle(C.filter(c=>c.c===k))[0],wrong=shuffle(C.filter(c=>c.c!==k)).slice(0,3);
+  qs_.push({q:`哪个城市在${COUNTRY[k].zh}？`,tr:`Какой город в стране «${COUNTRY[k].ru}»?`,opts:shuffle([right,...wrong]).map(x=>x.zh),ans:right.zh});
+ });
+ shuffle(C).slice(0,3).forEach(c=>{
+  const k=COUNTRY[c.c];
+  qs_.push({q:`${c.zh}在哪里？`,tr:`Где ${c.ru}?`,opts:shuffle([`在${k.zh}`,`在${COUNTRY[c.c==='ru'?'cn':'ru'].zh}`]),ans:`在${k.zh}`});
+ });
+ Q=shuffle(qs_);qs=0;
+ $('#quiz').innerHTML=Q.map((o,i)=>`<div class="q"><div class="zh">${i+1}. ${o.q}</div><div class="py">${o.tr}</div><div>`+
+  o.opts.map(x=>`<button class="b opt zh" style="font-size:18px" onclick="pick(${i},this,'${x}')">${x}</button>`).join('')+`</div></div>`).join('');
+ $('#qScore').textContent=`0 / ${Q.length}`;
+}
+window.pick=(i,btn,v)=>{
+ const row=btn.parentElement;if(row.dataset.done)return;row.dataset.done=1;
+ if(v===Q[i].ans){btn.classList.add('ok');qs++}else{btn.classList.add('no');[...row.children].find(b=>b.textContent===Q[i].ans).classList.add('ok')}
+ $('#qScore').textContent=`${qs} / ${Q.length}`;
+};
+$('#qNew').onclick=buildQuiz;buildQuiz();
+</script>
+</body>
+</html>
